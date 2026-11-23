@@ -1,0 +1,17 @@
+# datasets and model weights stay out of git
+data/*
+!data/.gitkeep
+!data/generate.py
+!data/README.md
+*.csv
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.pkl
+# python / env
+__pycache__/
+.venv/
+.env
+.ipynb_checkpoints/

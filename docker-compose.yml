@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-spendwise}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-spendwise}
+      POSTGRES_DB: ${POSTGRES_DB:-spendwise}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-spendwise}:${POSTGRES_PASSWORD:-spendwise}@db:5432/${POSTGRES_DB:-spendwise}
+      MODELS_DIR: /app/models
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      # model weights are not in git: put them in ./models/ on your machine
+      - ./models:/app/models:ro
+
+  # Anvarjon's UI goes here once the choice (aiogram bot or Streamlit) is made:
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #   environment:
+  #     API_URL: http://backend:8000
+  #   depends_on:
+  #     - backend
+  #   ports:
+  #     - "8501:8501"
+
+volumes:
+  pgdata:

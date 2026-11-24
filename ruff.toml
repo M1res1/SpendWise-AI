@@ -1,0 +1,7 @@
+line-length = 100
+extend-exclude = ["data/raw"]
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
+# E741: short variable names like `l` are used in data/generate.py
+ignore = ["E741"]

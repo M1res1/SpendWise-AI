@@ -16,3 +16,4 @@ __pycache__/
 .env
 .ipynb_checkpoints/
 !data/make_labeling_sample.py
+.DS_Store

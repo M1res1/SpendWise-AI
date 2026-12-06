@@ -26,10 +26,15 @@ def get_client():
 
 
 # --------------------------------------------------------------------------- real backend
+ALERT_TITLES = {"overspending": "Overspending risk", "income_pace": "Monthly spending pace"}
+
+
 class ApiClient:
+    """Talks to Bekzod's FastAPI backend (backend/README.md) and converts its responses
+    to the shapes the screens use, so app.py works the same with mock data and the API."""
     mode = "API"
 
-    def __init__(self, base_url: str, timeout: float = 10):
+    def __init__(self, base_url: str, timeout: float = 15):
         self.base = base_url.rstrip("/")
         self.timeout = timeout
 
@@ -44,32 +49,86 @@ class ApiClient:
         r.raise_for_status()
         return r.json()
 
+    # users -----------------------------------------------------------------
     def list_users(self):
-        return self._get("/users")
+        """The backend has no GET /users yet -> None, and the UI asks for a user id."""
+        try:
+            data = self._get("/users")
+        except requests.HTTPError as e:
+            if e.response is not None and e.response.status_code in (404, 405):
+                return None
+            raise
+        return [_user(u) for u in (data.get("items", data) if isinstance(data, dict) else data)]
+
+    def get_user(self, user_id):
+        return _user(self._get(f"/users/{user_id}"))
 
     def create_user(self, name, monthly_income):
-        return self._post("/users", {"name": name, "monthly_income": monthly_income})
+        return _user(self._post("/users", {"name": name, "monthly_income": monthly_income}))
 
+    def reference_date(self, user_id):
+        """'Today' for this user = date of their newest transaction (same rule as the backend;
+        the demo dataset ends on 2026-11-22)."""
+        data = self._get("/transactions", user_id=user_id, limit=1)
+        items = data.get("items", [])
+        return date.fromisoformat(items[0]["date"]) if items else date.today()
+
+    # transactions ------------------------------------------------------------
     def list_transactions(self, user_id, date_from=None, date_to=None):
-        return self._get("/transactions", user_id=user_id,
-                         **{"from": _iso(date_from), "to": _iso(date_to)})
+        out, offset, page = [], 0, 1000
+        while True:
+            data = self._get("/transactions", user_id=user_id, limit=page, offset=offset,
+                             **{"from": _iso(date_from), "to": _iso(date_to)})
+            items = data.get("items", [])
+            out.extend(items)
+            offset += len(items)
+            if not items or offset >= data.get("total", 0):
+                break
+        for t in out:
+            t["category"] = t.get("category") or "other"
+        return out
 
     def add_transaction(self, user_id, amount, type_, description, date_, category=None):
         payload = {"user_id": user_id, "amount": amount, "type": type_,
                    "description": description, "date": _iso(date_)}
         if category:
             payload["category"] = category  # otherwise the backend calls categorize()
-        return self._post("/transactions", payload)
+        row = self._post("/transactions", payload)
+        row["category"] = row.get("category") or "other"
+        return row
 
+    # analytics ---------------------------------------------------------------
     def stats_by_category(self, user_id, date_from=None, date_to=None):
-        return self._get("/stats/by-category", user_id=user_id,
+        data = self._get("/stats/by-category", user_id=user_id,
                          **{"from": _iso(date_from), "to": _iso(date_to)})
+        return [{"category": c["category"], "total": c["total"]} for c in data.get("categories", [])]
 
     def forecast(self, user_id, period):
-        return self._get("/forecast", user_id=user_id, period=period)
+        f = self._get("/forecast", user_id=user_id, period=period)
+        month = f if period == "month" else self._get("/forecast", user_id=user_id, period="month")
+        return {"user_id": user_id, "period": period, "model": f.get("model", "forecast()"),
+                "predictions": f.get("daily", []), "total": f["predicted_amount"],
+                "predicted_month_total": month["predicted_amount"],
+                "monthly_income": f.get("monthly_income")}
 
     def alerts(self, user_id):
-        return self._get("/alerts", user_id=user_id)
+        data = self._get("/alerts", user_id=user_id)
+        out = []
+        for a in data.get("alerts", []):
+            title = ALERT_TITLES.get(a.get("type"))
+            if a.get("type") == "category_spike":
+                title = f"{(a.get('category') or 'Category').capitalize()} spending spike"
+            out.append({"level": a.get("severity", "info"), "title": title or "Alert",
+                        "message": a.get("message", "")})
+        if not out:
+            out.append({"level": "success", "title": "All good",
+                        "message": "No warnings: spending is on track."})
+        return out
+
+
+def _user(u):
+    return {"id": u["id"], "name": u.get("name") or f"User {u['id']}",
+            "monthly_income": float(u.get("monthly_income") or 0)}
 
 
 # --------------------------------------------------------------------------- mock backend
@@ -83,6 +142,12 @@ class MockClient:
 
     def list_users(self):
         return self.users
+
+    def get_user(self, user_id):
+        return self._user(user_id)
+
+    def reference_date(self, user_id):
+        return date.today()
 
     def create_user(self, name, monthly_income):
         u = {"id": max(x["id"] for x in self.users) + 1, "name": name, "monthly_income": monthly_income}

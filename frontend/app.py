@@ -57,11 +57,17 @@ def tx_frame(user_id, date_from=None, date_to=None) -> pd.DataFrame:
 st.sidebar.title("💸 SpendWise")
 st.sidebar.caption("AI expense monitoring & forecasting")
 
-users = safe(client.list_users, default=[]) or []
-if not users:
-    st.sidebar.warning("No users found.")
-    st.stop()
-user = st.sidebar.selectbox("User", users, format_func=lambda u: f"{u['name']}  (#{u['id']})")
+users = safe(client.list_users, default=None)
+if users:
+    user = st.sidebar.selectbox("User", users, format_func=lambda u: f"{u['name']}  (#{u['id']})")
+else:
+    # the backend has no "list users" endpoint: pick a user by id (demo dataset: 1-50)
+    uid_in = st.sidebar.number_input("User ID", min_value=1, value=1, step=1)
+    user = safe(client.get_user, int(uid_in), default=None)
+    if not user:
+        st.sidebar.warning(f"User #{uid_in} not found.")
+        st.stop()
+    st.sidebar.caption(f"**{user['name']}**")
 uid = user["id"]
 st.sidebar.metric("Monthly income", uzs(user["monthly_income"]))
 
@@ -69,7 +75,11 @@ page = st.sidebar.radio("Menu", PAGES, label_visibility="collapsed")
 st.sidebar.divider()
 st.sidebar.caption(f"Data source: **{client.mode}**")
 
-today = date.today()
+# "today" = the user's newest transaction date (the demo dataset ends on 2026-11-22),
+# the same rule the backend uses for forecasts and alerts
+today = safe(client.reference_date, uid, default=None) or date.today()
+if today != date.today():
+    st.sidebar.caption(f"Data up to: **{today}**")
 
 
 # ------------------------------------------------------------------ pages
@@ -112,7 +122,9 @@ def page_overview():
             st.info("No expenses in the last 30 days.")
     with right:
         st.subheader("Monthly spending vs income")
-        dfa = tx_frame(uid, today - timedelta(days=180), today)
+        # last 6 calendar months, starting on the 1st so the first month is complete
+        start6 = (pd.Timestamp(today).to_period("M") - 5).to_timestamp().date()
+        dfa = tx_frame(uid, start6, today)
         if not dfa.empty:
             m = dfa.assign(month=dfa["date"].dt.to_period("M").astype(str))
             m = m.pivot_table(index="month", columns="type", values="amount", aggfunc="sum", fill_value=0)
@@ -138,7 +150,8 @@ def page_add():
     with st.form("add_tx", clear_on_submit=True):
         c1, c2 = st.columns(2)
         type_ = c1.radio("Type", ["expense", "income"], horizontal=True)
-        d = c2.date_input("Date", value=today, max_value=today)
+        # default = last data day, so a demo entry does not leave empty days in the charts
+        d = c2.date_input("Date", value=today, max_value=max(today, date.today()))
         amount = c1.number_input("Amount (UZS)", min_value=0, step=1000, value=0)
         category = c2.selectbox("Category", ["Auto (AI)"] + CATEGORIES)
         desc = st.text_input("Description", placeholder="e.g. Korzinka supermarket, Yandex Go taksi, Payme o'tkazma")
@@ -220,7 +233,7 @@ def page_forecast():
     fig.add_scatter(x=px_, y=py_, name="Forecast", mode="lines+markers",
                     line=dict(color="#F18F01", width=3, dash="dash"))
     fig.add_vline(x=pd.Timestamp(today).timestamp() * 1000, line_dash="dot", line_color="gray",
-                  annotation_text="today")
+                  annotation_text="today" if today == date.today() else f"last data: {today}")
     fig.update_layout(height=430, margin=dict(t=30, b=10, l=10, r=10), yaxis_title="UZS per day",
                       legend=dict(orientation="h", y=1.08))
     st.plotly_chart(fig, width="stretch")

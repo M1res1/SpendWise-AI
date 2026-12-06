@@ -189,7 +189,9 @@ def page_history():
     df = df.sort_values("date", ascending=False)
     exp, inc = df.loc[df["type"] == "expense", "amount"].sum(), df.loc[df["type"] == "income", "amount"].sum()
     m1, m2, m3 = st.columns(3)
-    m1.metric("Transactions", len(df)); m2.metric("Spent", uzs(exp)); m3.metric("Income", uzs(inc))
+    m1.metric("Transactions", len(df))
+    m2.metric("Spent", uzs(exp))
+    m3.metric("Income", uzs(inc))
     st.dataframe(_pretty(df), hide_index=True, width="stretch", height=440)
     st.download_button("Download CSV", df.to_csv(index=False).encode("utf-8"),
                        file_name=f"spendwise_user{uid}_{d_from}_{d_to}.csv", mime="text/csv")

@@ -71,3 +71,20 @@ def test_real_forecast_model_through_backend_adapter(monkeypatch):
         assert r.predicted_amount == pytest.approx(sum(v for _, v in r.daily), abs=1)
     # ~66,700 UZS/day on average: the month forecast must be in a sensible range
     assert 0.4e6 < forecaster.forecast(1, "month", hist, hist[-1][0]).predicted_amount < 6e6
+
+
+def test_categorizer_falls_back_to_keywords_when_model_crashes(monkeypatch):
+    from app.ml import categorizer
+
+    def broken(text):
+        raise RuntimeError("out of memory")
+
+    monkeypatch.setattr(categorizer, "_model_fn", lambda: broken)
+    assert categorizer.categorize("Yandex Go taksi") == "transport"
+
+
+def test_categorizer_uses_model_label(monkeypatch):
+    from app.ml import categorizer
+
+    monkeypatch.setattr(categorizer, "_model_fn", lambda: lambda text: " Health\n")
+    assert categorizer.categorize("Korzinka") == "health"  # model wins over keywords

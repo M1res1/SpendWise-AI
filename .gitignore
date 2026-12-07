@@ -17,3 +17,5 @@ __pycache__/
 .ipynb_checkpoints/
 !data/make_labeling_sample.py
 .DS_Store
+# model weights + tokenizer (sent separately, too big for git)
+models/categorizer/adapter/

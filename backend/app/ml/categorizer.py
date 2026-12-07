@@ -49,11 +49,29 @@ def keyword_categorize(text: str) -> str:
 
 @lru_cache(maxsize=1)
 def _model_fn():
+    # Prefer categorize_batch(): it raises on errors, while Ulugbek's categorize()
+    # hides them and answers "other". Raising lets us fall back to keyword rules.
+    batch = load_function(CATEGORIZER_MODULE, "categorize_batch")
+    if batch is not None:
+        return lambda text: batch([text])[0]
     return load_function(CATEGORIZER_MODULE, "categorize")
 
 
 def active_model() -> str:
     return "llm" if _model_fn() is not None else "keywords"
+
+
+def warm_up() -> None:
+    """Load the model now (10-20 s, ~3 GB download the first time), so the first
+    real request is fast. Called in a background thread when the API starts."""
+    fn = _model_fn()
+    if fn is None:
+        return
+    try:
+        log.info("warming up categorizer...")
+        log.info("categorizer ready: %r -> %s", "Korzinka non sut", fn("Korzinka non sut"))
+    except Exception:
+        log.exception("categorizer warm-up failed; requests will use keyword rules")
 
 
 def categorize(text: str) -> str:

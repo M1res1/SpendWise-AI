@@ -104,3 +104,21 @@ Put the code in the repo's `models/` folder (weights stay out of git):
 Nothing else changes. If a module is missing or raises, the API logs a warning and
 uses the fallback (keyword rules / 30-day average). `GET /health` shows which one is
 active. Other module paths can be set with `CATEGORIZER_MODULE` / `FORECAST_MODULE`.
+
+### Turning on the LLM categorizer
+
+1. Put Ulugbek's `adapter/` folder (sent separately, not in git) at
+   `models/categorizer/adapter/`, or point `SPENDWISE_ADAPTER` to it.
+2. Install the extra libraries into the backend venv:
+   `pip install -r requirements-ml.txt`
+   (NVIDIA GPU: install CUDA torch first, see the file).
+3. Start the API as usual. It loads the model in the background at startup:
+   the first time it downloads `Qwen/Qwen2.5-1.5B-Instruct` (~3 GB, needs internet),
+   then loading takes 10-20 s. Watch the log for `categorizer ready`.
+4. `GET /health` shows `"categorizer": "llm"`. A `POST /transactions` without
+   `category` and with `"description": "Korzinka non sut"` returns `food`.
+
+It runs on an NVIDIA GPU, an Apple Silicon GPU (MPS) or the CPU, in float16 on GPUs
+(~3 GB of memory). The Docker image has no torch, so with Docker the API uses keyword
+rules; run the backend outside Docker for the LLM. Set `WARMUP_MODELS=0` to skip the
+startup loading.

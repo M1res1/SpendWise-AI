@@ -45,3 +45,29 @@ def test_forecaster_falls_back_when_model_crashes(monkeypatch):
     hist = [(date(2026, 11, 1) + timedelta(days=i), 10.0) for i in range(30)]
     r = forecaster.forecast(1, "day", hist, date(2026, 11, 30))
     assert r.model.startswith("baseline") and r.predicted_amount == 10.0
+
+
+def _load_real_forecast():
+    # conftest points MODELS_DIR at an empty folder, so load the file directly
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "models" / "forecast" / "forecast.py"
+    spec = importlib.util.spec_from_file_location("real_forecast", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.forecast
+
+
+def test_real_forecast_model_through_backend_adapter(monkeypatch):
+    """models/forecast/forecast.py (pure-Python LSTM) works with the backend adapter."""
+    monkeypatch.setattr(forecaster, "_model_fn", _load_real_forecast)
+    hist = [(date(2026, 8, 1) + timedelta(days=i), 100_000.0 if i % 3 else 0.0)
+            for i in range(120)]
+    for period, days in forecaster.PERIOD_DAYS.items():
+        r = forecaster.forecast(1, period, hist, hist[-1][0])
+        assert r.model.startswith("lstm") and len(r.daily) == days
+        assert all(v >= 0 for _, v in r.daily)
+        assert r.predicted_amount == pytest.approx(sum(v for _, v in r.daily), abs=1)
+    # ~66,700 UZS/day on average: the month forecast must be in a sensible range
+    assert 0.4e6 < forecaster.forecast(1, "month", hist, hist[-1][0]).predicted_amount < 6e6

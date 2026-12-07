@@ -1,0 +1,66 @@
+{
+  "setup": {
+    "test_days_per_user": 60,
+    "test_windows": 1550,
+    "train_windows": 3297,
+    "val_windows": 800,
+    "users": 50,
+    "seq_len": 60,
+    "hidden": 32,
+    "epochs": 60,
+    "seed": 42
+  },
+  "results": {
+    "baseline-mean30": {
+      "day": {
+        "MAE": 139165,
+        "RMSE": 213783,
+        "WAPE_%": 82.8
+      },
+      "week": {
+        "MAE": 430252,
+        "RMSE": 594085,
+        "WAPE_%": 36.2
+      },
+      "month": {
+        "MAE": 1254427,
+        "RMSE": 1779422,
+        "WAPE_%": 23.2
+      }
+    },
+    "seasonal-weekday4": {
+      "day": {
+        "MAE": 152705,
+        "RMSE": 239765,
+        "WAPE_%": 90.8
+      },
+      "week": {
+        "MAE": 435532,
+        "RMSE": 601685,
+        "WAPE_%": 36.6
+      },
+      "month": {
+        "MAE": 1418029,
+        "RMSE": 1942114,
+        "WAPE_%": 26.3
+      }
+    },
+    "lstm-h32": {
+      "day": {
+        "MAE": 135671,
+        "RMSE": 212132,
+        "WAPE_%": 80.7
+      },
+      "week": {
+        "MAE": 408954,
+        "RMSE": 583658,
+        "WAPE_%": 34.4
+      },
+      "month": {
+        "MAE": 1191143,
+        "RMSE": 1632470,
+        "WAPE_%": 22.1
+      }
+    }
+  }
+}

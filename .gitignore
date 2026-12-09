@@ -17,5 +17,15 @@ __pycache__/
 .ipynb_checkpoints/
 !data/make_labeling_sample.py
 .DS_Store
-# model weights + tokenizer (sent separately, too big for git)
+venv/
+# categorizer: weights, checkpoints and generated data stay out of git
 models/categorizer/adapter/
+models/categorizer/adapters/
+models/categorizer/*_checkpoints/
+models/categorizer/errors_*.csv
+models/categorizer/data/*
+!models/categorizer/data/labels.json
+!models/categorizer/data/messy_test.csv
+models/categorizer/experiments/results/*
+!models/categorizer/experiments/results/comparison.md
+agents/

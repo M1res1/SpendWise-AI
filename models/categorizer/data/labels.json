@@ -1,0 +1,14 @@
+{
+  "categories": [
+    "food",
+    "transport",
+    "bills",
+    "shopping",
+    "health",
+    "education",
+    "entertainment",
+    "transfer",
+    "other"
+  ],
+  "system_prompt": "You categorize bank/payment transaction descriptions from Uzbekistan (Uzbek, Russian or mixed). Answer with exactly one category: food, transport, bills, shopping, health, education, entertainment, transfer, other."
+}

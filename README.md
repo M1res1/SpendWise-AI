@@ -35,7 +35,7 @@ API reference and how to plug in the models.
 |---|---|
 | `backend/` | FastAPI app, Alembic migrations, tests |
 | `data/` | `generate.py` makes the synthetic dataset (CSV files are not in git) |
-| `models/categorizer/` | `categorize(text)` module; weights are stored outside git |
+| `models/categorizer/` | `categorize(text)` (Qwen2.5-1.5B + LoRA): data prep, training, evaluation, model comparison; weights are stored outside git. See [its README](models/categorizer/README.md) |
 | `models/forecast/` | `forecast(user_id, period)` module; weights are stored outside git |
 | `frontend/` | UI (bot or dashboard) |
 | `docs/` | data sources, report sections |
@@ -65,6 +65,20 @@ cd backend && DATABASE_URL=postgresql://spendwise:change-me@localhost:5432/spend
 Use the password from your `.env`. The command needs the backend requirements
 installed locally; see [backend/README.md](backend/README.md#run) for running without
 Docker.
+
+### Train the categorizer
+
+Needs an NVIDIA GPU. Full steps and results: [models/categorizer/README.md](models/categorizer/README.md).
+
+```bash
+python data/generate.py && python data/make_labeling_sample.py
+python models/categorizer/prepare_data.py
+python models/categorizer/train.py
+python models/categorizer/evaluate.py
+```
+
+Fine-tuned Qwen2.5-1.5B + LoRA: 99.5% accuracy on the test set and 77.8% on a hard hand-written
+set (new merchants, typos), against 49.4% for the best classic baseline.
 
 ### Tests and lint
 

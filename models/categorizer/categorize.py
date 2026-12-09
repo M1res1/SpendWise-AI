@@ -1,7 +1,11 @@
 """
 SpendWise categorizer: categorize(text) -> one of 9 categories.
 
-For Bekzod (FastAPI):
+The backend loads it automatically (backend/app/ml/categorizer.py imports
+models/categorizer/categorize.py). If torch or the adapter is missing, or the model
+fails, the backend falls back to keyword rules.
+
+Use it directly:
     from categorize import categorize, categorize_batch
     categorize("Korzinka non sut")              # -> "food"
     categorize_batch(["Payme Beeline", "Yandex Go"])  # -> ["bills", "transport"]
@@ -85,12 +89,9 @@ def categorize_batch(texts, batch_size=32):
 
 
 def categorize(text: str) -> str:
-    """Return exactly one of CATEGORIES for a transaction description."""
-    try:
-        return categorize_batch([text])[0]
-    except Exception as e:  # never crash the API
-        print("categorize error:", e)
-        return FALLBACK
+    """Return exactly one of CATEGORIES for a transaction description.
+    Errors are raised on purpose: the backend catches them and uses its keyword rules."""
+    return categorize_batch([text])[0]
 
 
 if __name__ == "__main__":

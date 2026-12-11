@@ -10,12 +10,14 @@ Without Docker:
 
 ```bash
 cd backend
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+python -m venv ../venv                        # venv/ lives at the repo root
+source ../venv/bin/activate                   # Windows PowerShell: ..\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 export DATABASE_URL=postgresql://spendwise:spendwise@localhost:5432/spendwise
-.venv/bin/alembic upgrade head                 # create tables + the 9 categories
-python3 ../data/generate.py --out ../data      # synthetic dataset (not in git)
-.venv/bin/python -m app.seed ../data           # load 50 demo users (keeps their ids)
-.venv/bin/uvicorn app.main:app --reload
+alembic upgrade head                          # create tables + the 9 categories
+python ../data/generate.py --out ../data      # synthetic dataset (not in git)
+python -m app.seed ../data                    # load 50 demo users (keeps their ids)
+uvicorn app.main:app --reload
 ```
 
 Tests (from the repo root): `pytest -q` - uses SQLite, no Postgres needed.
@@ -119,6 +121,5 @@ active. Other module paths can be set with `CATEGORIZER_MODULE` / `FORECAST_MODU
    `category` and with `"description": "Korzinka non sut"` returns `food`.
 
 It runs on an NVIDIA GPU, an Apple Silicon GPU (MPS) or the CPU, in float16 on GPUs
-(~3 GB of memory). The Docker image has no torch, so with Docker the API uses keyword
-rules; run the backend outside Docker for the LLM. Set `WARMUP_MODELS=0` to skip the
-startup loading.
+(~3 GB of memory). The Docker image includes PyTorch, and `docker-compose.gpu.yml` gives it
+the GPU. Set `WARMUP_MODELS=0` to skip the startup loading.

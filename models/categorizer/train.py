@@ -33,7 +33,7 @@ p.add_argument("--rank", type=int, default=16)
 p.add_argument("--alpha", type=int, default=0, help="default 2*rank")
 args = p.parse_args()
 
-assert torch.cuda.is_available(), "No GPU found. Install the CUDA version of PyTorch (GUIDE.md step 1)."
+assert torch.cuda.is_available(), "No GPU found. Install the CUDA version of PyTorch (see README.md)."
 print("GPU:", torch.cuda.get_device_name(0))
 bf16 = torch.cuda.is_bf16_supported()          # True on RTX 30xx/40xx, False on Colab T4
 dtype = torch.bfloat16 if bf16 else torch.float16

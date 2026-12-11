@@ -86,3 +86,11 @@ def categorize(text: str) -> str:
         except Exception:
             log.exception("categorize() failed, using keywords")
     return keyword_categorize(text)
+
+
+def categorize_tx(text: str, tx_type: str) -> str:
+    """Category for a transaction of this type. The model was trained on expenses, so for
+    income it only tells a transfer from a person apart; salary and the rest are "other"
+    (the same rule as the demo data)."""
+    name = categorize(text)
+    return name if tx_type == "expense" or name == "transfer" else "other"

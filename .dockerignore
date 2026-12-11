@@ -1,10 +1,12 @@
 .git
 .github
 .venv
+venv
 .env
-__pycache__
-*.pyc
+**/__pycache__
+**/*.pyc
 data
+!data/generate.py
 docs
 frontend
 *.csv
@@ -14,3 +16,9 @@ frontend
 *.safetensors
 *.ckpt
 *.pkl
+bot
+models/categorizer/adapter_checkpoints
+models/categorizer/data
+models/categorizer/experiments
+**/.pytest_cache
+**/.ruff_cache

@@ -89,7 +89,7 @@ def all_transactions() -> list[dict]:
     return out
 
 
-# Very small keyword categorizer: stands in for Ulugbek's categorize() until the API is ready
+# Small keyword categorizer for mock mode (the real one runs in the backend)
 _KEYWORDS = {
     "food": ["korzinka", "makro", "havas", "evos", "lavash", "cafe", "kafe", "eda", "osh", "non", "restoran", "food"],
     "transport": ["taksi", "taxi", "yandex go", "metro", "benzin", "avtobus", "mytaxi"],

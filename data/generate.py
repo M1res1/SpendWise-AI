@@ -4,7 +4,7 @@ SpendWise (Team 39) - synthetic Uzbek-style transaction generator.
 
 Creates:
   data/transactions.csv : id,user_id,date,amount,type,description,category
-  data/users.csv        : user_id,monthly_income
+  data/users.csv        : user_id,name,monthly_income
 
 All amounts are in UZS. Descriptions are in Uzbek (Latin), Russian, or mixed.
 Same --seed always gives the same dataset.
@@ -117,6 +117,29 @@ RATES = {"food": (0.75, 1.0), "transport": (0.7, 0.4), "shopping": (0.10, 0.20),
 
 MOBILE = ["Ucell", "Beeline", "Mobiuz", "Uzmobile"]
 INTERNET = ["Uztelecom", "Sarkor Telecom", "Tas-IX", "EVO"]
+
+
+# Demo account holders. Fixed list, indexed by user id, so the same id always gets
+# the same person and the transaction stream is untouched.
+PEOPLE = [
+    "Dilnoza Karimova", "Jasur Tursunov", "Malika Yo'ldosheva", "Sardor Nazarov",
+    "Nilufar Rahimova", "Bekzod Ergashev", "Zuhra Abdullayeva", "Oybek Qodirov",
+    "Shahnoza Islomova", "Rustam Sobirov", "Gulnora Usmonova", "Aziz Mirzayev",
+    "Kamola Saidova", "Farrux Jo'rayev", "Nodira Hamidova", "Ulug'bek Toshmatov",
+    "Sevara Qosimova", "Javohir Alimov", "Munisa Xolmatova", "Temur Rashidov",
+    "Lola Ibragimova", "Shoxrux Bo'riyev", "Feruza Umarova", "Doniyor Sultonov",
+    "Mahliyo Tojiyeva", "Islom Nematov", "Nargiza Ochilova", "Akmal Yusupov",
+    "Dilbar Qurbonova", "Sanjar Mahmudov", "Zilola Fayzullayeva", "Bobur Xasanov",
+    "Umida Normatova", "Jahongir Sharipov", "Ozoda Rajabova", "Mirsaid Ismoilov",
+    "Charos Egamberdiyeva", "Alisher Nurmatov", "Ra'no Xudoyberdiyeva", "Behruz Oripov",
+    "Guzal Ahmedova", "Sherzod Qayumov", "Madina Tolipova", "Otabek Ruziyev",
+    "Barno Soliyeva", "Anvar Pardayev", "Zebo Mamatqulova", "Begzod Olimjonov",
+    "Sitora Yunusova", "Elyor Xolboyev",
+]
+
+
+def person(uid):
+    return PEOPLE[(uid - 1) % len(PEOPLE)]
 
 
 def poisson(lam, rng):
@@ -273,9 +296,9 @@ def main():
             w.writerow([i] + r)
     with open(out / "users.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["user_id", "monthly_income"])
+        w.writerow(["user_id", "name", "monthly_income"])
         for u in users:
-            w.writerow([u["user_id"], u["income"]])
+            w.writerow([u["user_id"], person(u["user_id"]), u["income"]])
 
     exp = sum(r[2] for r in rows if r[3] == "expense")
     inc = sum(r[2] for r in rows if r[3] == "income")

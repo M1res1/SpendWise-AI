@@ -106,7 +106,7 @@ if locked:
         st.stop()
     st.sidebar.markdown(f"**{user['name']}**")
 elif users:
-    user = st.sidebar.selectbox("User", users, format_func=lambda u: f"{u['name']}  (#{u['id']})")
+    user = st.sidebar.selectbox("Account", users, format_func=lambda u: u["name"])
 else:
     # the backend has no "list users" endpoint: pick a user by id (demo dataset: 1-50)
     uid_in = st.sidebar.number_input("User ID", min_value=1, value=1, step=1)

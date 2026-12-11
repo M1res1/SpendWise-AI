@@ -31,14 +31,13 @@ START = (
     "Men sizning shaxsiy moliyaviy yordamchingizman: xarajat va daromadlaringizni "
     "hisobga olaman, ularni avtomatik ravishda toifalarga ajrataman va keyingi oy "
     "xarajatlarini oldindan aytib beraman.\n\n"
-    "<b>1. Hisobni tanlang</b>\n"
-    "• /new 5000000 — yangi hisob (oylik daromadingiz, so'mda)\n"
-    "• /user 7 — demo hisob (ID 1–50)\n\n"
+    "<b>1. Hisob oching</b>\n"
+    "• /new 5000000 — oylik daromadingizni so'mda yozing\n\n"
     "<b>2. Xarajat yoki daromadni oddiy matn bilan yozing</b>\n"
     "• <i>Tushlikka 45 ming so'm</i>\n"
-    "• <i>Kecha taksiga 30 ming berdim</i>\n"
+    "• <i>Korzinkadan 120 ming xarid qildim</i>\n"
     "• <i>Maosh oldim 5 million</i>\n"
-    "• <i>Taksiga 40 ming va tushlikka 60 ming</i> — bir xabarda ikki yozuv\n\n"
+    "• <i>Dorixonaga 35 ming, keyin taksiga 20 ming</i> — bir xabarda ikki yozuv\n\n"
     "Summa, sana va toifani o'zim aniqlayman. Xato bo'lsa — /undo.\n\n"
     "<b>Buyruqlar</b>\n"
     + "\n".join(f"/{cmd} — {desc}" for cmd, desc in COMMANDS[:5])
@@ -47,7 +46,7 @@ DASHBOARD_BUTTON = "📊 Dashboard"
 DASHBOARD = "📊 Grafiklar, tarix va prognoz — dashboardda. Tugmani bosing:"
 DASHBOARD_OFF = ("Dashboard hozir faqat kompyuterda ochiladi: http://localhost:8501\n"
                  "(Telegram ichida ochish uchun serverda .env ga NGROK_AUTHTOKEN qo'shing.)")
-NEED_USER = "Avval hisobni tanlang: /new 5000000 (yangi hisob) yoki /user 7 (demo)."
+NEED_USER = "Avval hisob oching: /new 5000000 — oylik daromadingizni so'mda yozing."
 TEXT_ONLY = ("Hozircha faqat matnli xabarlarni tushunaman. Masalan: "
              "«Tushlikka 45 ming so'm». Yordam: /help")
 API_DOWN = "Server bilan bog'lanib bo'lmadi. Birozdan keyin qayta urinib ko'ring."
@@ -59,8 +58,9 @@ def start(user: dict | None = None) -> str:
     """The /start and /help message; mentions the linked account if there is one."""
     if user is None:
         return START
-    return START + (f"\n\n✅ Joriy hisob: <b>ID {user['id']}</b>. "
-                    "Xarajatni yozishingiz mumkin.")
+    who = (user.get("name") or "").strip()
+    return START + ("\n\n✅ Hisobingiz tayyor" + (f": <b>{who}</b>" if who else "")
+                    + ". Xarajatni yozishingiz mumkin.")
 
 
 def money(x: float) -> str:
@@ -108,7 +108,8 @@ def not_understood(draft: dict) -> str:
 
 
 def linked(user: dict) -> str:
-    return (f"✅ Hisob tanlandi: {user.get('name') or 'User'} (ID {user['id']}), "
+    who = (user.get("name") or "").strip() or "Hisob"
+    return (f"✅ Hisob tanlandi: {who}, "
             f"oylik daromad {money(user['monthly_income'])} so'm.\n"
             "Endi xarajat yoki kirimni yozing.")
 

@@ -26,7 +26,8 @@ def main(data_dir: str = "../data") -> None:
         db.execute(delete(User))
 
         with open(data / "users.csv", encoding="utf-8") as f:
-            users = [{"id": int(r["user_id"]), "name": f"User {r['user_id']}",
+            users = [{"id": int(r["user_id"]),
+                      "name": (r.get("name") or "").strip() or f"User {r['user_id']}",
                       "monthly_income": float(r["monthly_income"])} for r in csv.DictReader(f)]
         db.execute(insert(User), users)
 

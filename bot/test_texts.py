@@ -27,8 +27,12 @@ def test_not_understood_uses_the_parser_message():
 
 def test_start_lists_commands_and_the_linked_account():
     assert "/new 5000000" in texts.START and "/forecast" in texts.START
-    assert "Joriy hisob" not in texts.start()
-    assert "ID 7" in texts.start({"id": 7})
+    assert "Hisobingiz tayyor" not in texts.start()
+    # the account is confirmed by name; a raw user id is never shown to the user
+    assert "Dilnoza" in texts.start({"id": 7, "name": "Dilnoza"})
+    assert "7" not in texts.start({"id": 7, "name": "Dilnoza"}).split("Hisobingiz")[1]
+    assert "Hisobingiz tayyor." in texts.start({"id": 7})
+    assert "ID" not in texts.linked({"id": 7, "name": "Dilnoza", "monthly_income": 5_000_000})
     # Telegram rejects HTML with unknown tags: only <b> and <i> are used
     assert set(re.findall(r"</?(\w+)>", texts.START)) <= {"b", "i"}
     assert all(c.islower() and len(d) <= 256 for c, d in texts.COMMANDS)

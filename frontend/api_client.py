@@ -51,7 +51,7 @@ class ApiClient:
 
     # users -----------------------------------------------------------------
     def list_users(self):
-        """The backend has no GET /users yet -> None, and the UI asks for a user id."""
+        """All accounts, for the name picker. Older backends have no GET /users -> None."""
         try:
             data = self._get("/users")
         except requests.HTTPError as e:

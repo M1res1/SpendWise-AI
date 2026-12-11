@@ -57,3 +57,13 @@ def test_delete_transaction(client, user):
                                             "description": "Metro"}).json()
     assert client.delete(f"/transactions/{tx['id']}").status_code == 204
     assert client.delete(f"/transactions/{tx['id']}").status_code == 404
+
+
+def test_list_users_returns_every_account(client):
+    made = [client.post("/users", json={"name": n, "monthly_income": 4_000_000}).json()
+            for n in ("Dilnoza", "Jasur")]
+    r = client.get("/users")
+    assert r.status_code == 200
+    listed = r.json()
+    assert [u["id"] for u in made] == [u["id"] for u in listed]
+    assert [u["name"] for u in listed] == ["Dilnoza", "Jasur"]

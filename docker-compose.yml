@@ -1,3 +1,8 @@
+# Everything in Docker (see README.md):
+#   start.bat  (Windows, double-click)  or  ./start.sh  (macOS/Linux)
+#   = docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+#     (the gpu file is added only when an NVIDIA GPU is found)
+# The first start builds the images, creates the tables and loads the demo data.
 services:
   db:
     image: postgres:16-alpine
@@ -6,7 +11,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-spendwise}
       POSTGRES_DB: ${POSTGRES_DB:-spendwise}
     ports:
-      - "5432:5432"
+      # host port; set POSTGRES_PORT=5433 in .env if a local Postgres already uses 5432
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -19,28 +25,85 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        # CPU-only machines: set TORCH_INDEX=https://download.pytorch.org/whl/cpu in .env
+        TORCH_INDEX: ${TORCH_INDEX:-https://download.pytorch.org/whl/cu124}
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-spendwise}:${POSTGRES_PASSWORD:-spendwise}@db:5432/${POSTGRES_DB:-spendwise}
       MODELS_DIR: /app/models
+      AUTO_SEED: ${AUTO_SEED:-1}
     depends_on:
       db:
         condition: service_healthy
     ports:
       - "8000:8000"
     volumes:
-      # model weights are not in git: put them in ./models/ on your machine
+      # model weights are not in git: the categorizer adapter is models/categorizer/adapter/
       - ./models:/app/models:ro
+      # Hugging Face cache shared with this computer: the base model (Qwen2.5-1.5B, ~3 GB)
+      # is downloaded once, not again for every new container
+      - ${HF_CACHE:-~/.cache/huggingface}:/hf-cache
+    restart: unless-stopped
 
-  # Anvarjon's UI goes here once the choice (aiogram bot or Streamlit) is made:
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #   environment:
-  #     API_URL: http://backend:8000
-  #   depends_on:
-  #     - backend
-  #   ports:
-  #     - "8501:8501"
+  # Streamlit dashboard: http://localhost:8501
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      # run.py points this at the backend on the host (host.docker.internal:8000)
+      SPENDWISE_API_URL: ${SPENDWISE_API_URL:-http://backend:8000}
+      # only to check the bot's signed links (?u=51&k=...), see frontend/auth.py
+      DASHBOARD_SECRET: ${DASHBOARD_SECRET:-}
+      BOT_TOKEN: ${BOT_TOKEN:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - backend
+    ports:
+      - "8501:8501"
+    restart: unless-stopped
+
+  # Telegram bot (text -> transaction). Needs BOT_TOKEN in .env.
+  bot:
+    build:
+      context: ./bot
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:-}
+      SPENDWISE_API_URL: ${SPENDWISE_API_URL:-http://backend:8000}
+      # Telegram Mini App: the dashboard's public https address. Empty = ask ngrok for it.
+      DASHBOARD_URL: ${DASHBOARD_URL:-}
+      DASHBOARD_SECRET: ${DASHBOARD_SECRET:-}   # signs the dashboard links (default: from BOT_TOKEN)
+      NGROK_API: http://ngrok:4040
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - backend
+    volumes:
+      - botdata:/data
+    restart: on-failure
+
+  # Public https tunnel to the dashboard, so the bot can open it as a Telegram Mini App
+  # (Telegram does not open http://localhost). Only runs when NGROK_AUTHTOKEN is set in .env.
+  # Free token: https://dashboard.ngrok.com/get-started/your-authtoken
+  # Visitors without the bot's signed link see nothing (frontend/auth.py).
+  ngrok:
+    image: ngrok/ngrok:latest
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+      NGROK_DOMAIN: ${NGROK_DOMAIN:-}   # optional: your free static domain (same address every time)
+    # the image's config file makes the API listen on 0.0.0.0:4040, so the bot can ask it
+    # for the address (the token comes from NGROK_AUTHTOKEN)
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        if [ -z "$$NGROK_AUTHTOKEN" ]; then echo "NGROK_AUTHTOKEN is not set: Telegram Mini App off"; exit 0; fi;
+        exec ngrok http frontend:8501 --config /var/lib/ngrok/ngrok.yml --log stdout $${NGROK_DOMAIN:+--url $$NGROK_DOMAIN}
+    depends_on:
+      - frontend
+    ports:
+      - "127.0.0.1:${NGROK_INSPECT_PORT:-4040}:4040"   # tunnel inspector: shows the public address
+    restart: on-failure:3   # a wrong token should not retry forever
 
 volumes:
   pgdata:
+  botdata:

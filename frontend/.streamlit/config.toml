@@ -1,0 +1,16 @@
+# Dashboard look: calm teal accent, light background, rounded corners.
+[theme]
+base = "light"
+primaryColor = "#0F766E"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F7F6"
+textColor = "#1F2933"
+font = "sans serif"
+baseRadius = "medium"
+
+[theme.sidebar]
+backgroundColor = "#F4F7F6"
+
+[client]
+# no "Deploy" button or developer menu for the people using the dashboard
+toolbarMode = "minimal"

@@ -97,6 +97,11 @@ class ApiClient:
         row["category"] = row.get("category") or "other"
         return row
 
+    # one-sentence input ------------------------------------------------------
+    def parse_text(self, text, user_id):
+        """'o'n besh ming so'mga taksida bordim' -> draft {ok, amount, type, date, category, ...}"""
+        return self._post("/parse/text", {"text": text, "user_id": user_id})
+
     # analytics ---------------------------------------------------------------
     def stats_by_category(self, user_id, date_from=None, date_to=None):
         data = self._get("/stats/by-category", user_id=user_id,
@@ -167,6 +172,26 @@ class MockClient:
         self.tx.append(row)
         self.tx.sort(key=lambda r: r["date"])
         return row
+
+    def parse_text(self, text, user_id):
+        """Mock stand-in for the backend parser: digits only ("Korzinka 55000"), and
+        "va" / commas split several transactions ("taksi 40000 va tushlik 60000")."""
+        import re
+
+        def one(part):
+            nums = [int(n) for n in re.findall(r"\d+", part.replace(" 000", "000"))]
+            ok = bool(nums) and max(nums) > 0
+            return {"text": part, "ok": ok, "amount": max(nums) if ok else None,
+                    "type": "expense", "date": self.reference_date(user_id).isoformat(),
+                    "currency": "UZS", "category": mock_data.mock_categorize(part) if ok else None,
+                    "description": part, "message": None if ok else "No amount found (mock "
+                    "mode understands digits only; start the backend for number words)."}
+
+        parts = [p.strip() for p in re.split(r",(?!\d)|;|\bva\b", text) if p.strip()]
+        items = [one(p) for p in parts]
+        if sum(d["ok"] for d in items) < 2:
+            items = [one(text)]
+        return {**items[0], "text": text, "items": items}
 
     def stats_by_category(self, user_id, date_from=None, date_to=None):
         totals = defaultdict(int)

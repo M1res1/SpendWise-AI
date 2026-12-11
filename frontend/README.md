@@ -16,8 +16,8 @@ streamlit run app.py
 
 ## Run with the backend
 
-1. Start the backend (see `backend/README.md`), e.g. from the repo root: `docker compose up --build`,
-   then load the demo dataset. Check http://localhost:8000/health
+1. Start the backend (see `backend/README.md`), e.g. with `start.bat` from the repo root.
+   Check http://localhost:8000/health
 2. Start the dashboard pointed at it:
 
 ```bash
@@ -36,7 +36,7 @@ How the dashboard uses the backend:
   (the demo dataset ends on 2026-11-22). The *Add transaction* form also defaults to that date, so a demo entry
   does not leave empty days in the charts.
 - **Category "Auto (AI)"** sends no `category`, so the backend's `categorize()` picks it.
-- **Forecast** shows the model name returned by the backend (e.g. `baseline-mean30` until Islom's model is plugged in).
+- **Forecast** shows the model name returned by the backend (`lstm-h32`, or `baseline-mean30` if the LSTM is not available).
 
 ## Tests
 

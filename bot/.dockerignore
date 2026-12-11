@@ -1,0 +1,8 @@
+venv
+.venv
+**/__pycache__
+**/*.pyc
+bot_data
+test_*.py
+**/.pytest_cache
+**/.ruff_cache

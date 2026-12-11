@@ -1,0 +1,12 @@
+# Gives the backend the NVIDIA GPU (fine-tuned categorizer: ~0.1 s per transaction instead
+# of ~1 s on the CPU). start.bat / start.sh add this file automatically when nvidia-smi works.
+# Needs Docker Desktop with the WSL 2 backend (Windows) or the NVIDIA Container Toolkit (Linux).
+services:
+  backend:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

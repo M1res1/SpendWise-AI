@@ -53,20 +53,9 @@ python models/categorizer/categorize.py "Korzinka non sut" "Yandex Go" "Payme Be
 
 ### Use it in the app
 
-The Docker image has no torch, so in Docker the backend uses keyword rules. To demo the
-LLM, run the backend in the same venv (the database can still run in Docker):
-
-```bash
-pip install -r backend/requirements.txt
-docker compose up -d db                    # only the database
-cd backend
-alembic upgrade head
-uvicorn app.main:app                       # uses ../models and the default local database URL
-```
-
-http://localhost:8000/health should show `"categorizer": "llm"`. The first request that
-needs a category loads the model (10-20 s). If you changed the database password in `.env`,
-set `DATABASE_URL` too (see [backend/README.md](../../backend/README.md)).
+With `adapter/` in place, `start.bat` (Docker) or `python run.py` picks it up by itself.
+http://localhost:8000/health should show `"categorizer": "llm"`, and the backend log shows
+`categorizer ready` once the model is loaded (10-20 s after the start).
 
 ## Training settings
 

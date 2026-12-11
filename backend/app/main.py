@@ -17,8 +17,8 @@ logging.basicConfig(level=logging.INFO)
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Load the LLM in the background: the API starts answering at once, and the
-    # first new transaction does not wait 10-20 s. WARMUP_MODELS=0 turns it off.
+    # Load the models in the background: the API starts answering at once, and the
+    # first request does not wait for them. WARMUP_MODELS=0 turns it off.
     if os.getenv("WARMUP_MODELS", "1") != "0":
         threading.Thread(target=categorizer.warm_up, daemon=True).start()
     yield

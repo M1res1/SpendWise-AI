@@ -1,8 +1,7 @@
 # datasets and model weights stay out of git
 data/*
-!data/.gitkeep
 !data/generate.py
-!data/README.md
+!data/make_labeling_sample.py
 *.csv
 *.pt
 *.pth
@@ -10,15 +9,18 @@ data/*
 *.safetensors
 *.ckpt
 *.pkl
+
 # python / env
 __pycache__/
 .venv/
+venv/
 .env
 .ipynb_checkpoints/
-!data/make_labeling_sample.py
+.pytest_cache/
+.ruff_cache/
 .DS_Store
-venv/
-# categorizer: weights, checkpoints and generated data stay out of git
+
+# categorizer: weights, checkpoints and generated data
 models/categorizer/adapter/
 models/categorizer/adapters/
 models/categorizer/*_checkpoints/
@@ -29,3 +31,6 @@ models/categorizer/data/*
 models/categorizer/experiments/results/*
 !models/categorizer/experiments/results/comparison.md
 agents/
+
+# telegram bot: chat -> user links
+bot_data/

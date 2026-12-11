@@ -23,7 +23,7 @@ class TransactionService:
         if data.category:
             name, source = data.category, "user"
         else:
-            name, source = categorizer.categorize(data.description), "model"
+            name, source = categorizer.categorize_tx(data.description, data.type), "model"
         tx = Transaction(user_id=data.user_id, date=data.date, amount=data.amount,
                          type=data.type, description=data.description,
                          category=self.categories.by_name(name), category_source=source)

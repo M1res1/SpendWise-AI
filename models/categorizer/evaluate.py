@@ -3,7 +3,7 @@ Accuracy of the trained adapter on val and test.
 
 Usage:
     python evaluate.py                     # val.jsonl + test_provisional.jsonl
-    python evaluate.py --files data/test_gold.jsonl   # after Rustam's labels are done
+    python evaluate.py --files data/val.jsonl         # one file only
 Writes errors_<file>.csv so you can look at the mistakes.
 """
 import argparse

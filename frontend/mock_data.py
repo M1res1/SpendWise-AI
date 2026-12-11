@@ -2,7 +2,7 @@
 
 Generates Uzbek-style transactions (Payme, Click, Uzum, Korzinka, Yandex Go, kommunal ...)
 in the same columns as the team dataset: id, user_id, date, amount, type, description, category.
-Used until Bekzod's API is ready (set SPENDWISE_API_URL to switch to the real backend).
+Used when no backend is configured (set SPENDWISE_API_URL to switch to the real backend).
 """
 from __future__ import annotations
 

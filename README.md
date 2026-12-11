@@ -126,7 +126,7 @@ to run the demo. An NVIDIA GPU is optional: it makes the categorizer about 10× 
    `BOT_TOKEN` (from [@BotFather](https://t.me/BotFather)). If PostgreSQL already runs on your
    computer (port 5432 busy), also set `POSTGRES_PORT=5433`.
 2. **Once:** put the categorizer adapter in `models/categorizer/adapter/`. It is not in git (about
-   74 MB): copy it from a teammate, or train it (see
+   86 MB with the tokenizer): copy it from a teammate, or train it (see
    [Fine-tuning the categorizer](#fine-tuning-the-categorizer)). Without it the app still works and
    uses keyword rules for categories.
 3. **Every time:** double-click **`start.bat`** (Windows) or run **`./start.sh`** (macOS / Linux).
@@ -264,12 +264,12 @@ evaluation, the LSTM, the Uzbek parser, the backend, the bot and the dashboard.
 
 | Member | Role |
 |---|---|
-| Ulugbek | Team lead, LLM fine-tuning (categorizer) |
-| Bekzod | Backend and database (FastAPI, PostgreSQL) |
-| Islom | Spending forecast (LSTM) |
-| Mirsaidbek | DevOps and data |
-| Rustam | Data labeling, testing, report |
-| Anvarjon | Dashboard and slides |
+| Ulug'bek Po'latov | Team lead, LLM fine-tuning (categorizer) |
+| Begzod Olimjonov | Backend and database (FastAPI, PostgreSQL) |
+| Islom Nigmatov | Spending forecast (LSTM) |
+| Mirsaidbek Oblokulov | DevOps and data |
+| Rustam Sanakulov | Data labeling, testing, report |
+| Anvarjon Pardayev | Dashboard and slides |
 
 ## Fine-tuning the categorizer
 
@@ -300,7 +300,7 @@ LLM instead of training a classifier from zero.
   label rules), so fine-tuning is needed.
 - **LoRA** trains small low-rank matrices next to the frozen base weights instead of all
   1.54 billion parameters. Ours has **18.5 million trainable parameters (1.2%)**, the result is a
-  **74 MB adapter** instead of a 3 GB model, and training takes minutes.
+  **70 MB adapter** instead of a 3 GB model, and training takes minutes.
 
 ### Data preparation (`prepare_data.py`)
 

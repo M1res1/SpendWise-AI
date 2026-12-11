@@ -2,7 +2,7 @@
 
 Two interchangeable clients with the same methods:
   * MockClient - in-memory mock data (default, works with no backend)
-  * ApiClient  - Bekzod's FastAPI backend (used when SPENDWISE_API_URL is set)
+  * ApiClient  - the FastAPI backend (used when SPENDWISE_API_URL is set)
 
 The screens in app.py only call these methods, so switching from mock to the real
 API needs no UI changes. The expected request/response shapes are listed in README.md.
@@ -30,7 +30,7 @@ ALERT_TITLES = {"overspending": "Overspending risk", "income_pace": "Monthly spe
 
 
 class ApiClient:
-    """Talks to Bekzod's FastAPI backend (backend/README.md) and converts its responses
+    """Talks to the FastAPI backend (backend/README.md) and converts its responses
     to the shapes the screens use, so app.py works the same with mock data and the API."""
     mode = "API"
 

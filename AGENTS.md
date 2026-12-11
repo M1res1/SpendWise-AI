@@ -15,7 +15,7 @@ auto-categorizes (fine-tuned LLM), forecasts spending (own LSTM) and warns about
 | `models/categorizer/` | `categorize(text)` / `categorize_batch(texts)`: Qwen2.5-1.5B + LoRA (torch, transformers, peft) | Ulugbek |
 | `models/forecast/` | `forecast(user_id, period, history)`: LSTM trained in torch, **inference is pure Python** from `lstm_weights.json` | Islom |
 | `backend/app/services/entry_parser.py` | Own rules: Uzbek number words, dates and income/expense from one sentence; `parse_entries` splits a message with several transactions (va, hamda, keyin, commas). `/parse/text` | team |
-| `bot/` | aiogram Telegram bot, text only: a thin client of `/parse/text` and `/transactions`. Replies in `texts.py` (pure functions, tested) | team |
+| `bot/` | aiogram Telegram bot: text and voice (voice -> text via the Gapi API, `stt.py`), a thin client of `/parse/text` and `/transactions`. Replies in `texts.py` (pure functions, tested) | team |
 | `frontend/` | Streamlit dashboard. `api_client.py` has `ApiClient` (real API) and `MockClient` (same methods) | Anvarjon |
 | `run.py` | Stdlib launcher: `setup`, `train`, (start), `test`, `docker`, `stop` | team |
 | `data/generate.py` | Synthetic dataset (stdlib only, seeded, ends 2026-11-22) → `data/users.csv`, `data/transactions.csv` | Mirsaidbek |
@@ -37,8 +37,10 @@ CI (`.github/workflows/ci.yml`) runs `ruff check .`, `pytest -q` (backend + bot)
 
 ## Known traps (verified on this machine)
 
-- **No speech-to-text (user decision, 2026-12-11).** Voice input was removed everywhere (backend, bot,
-  dashboard, tests, docs) and will not be implemented. Input is typed text only. Do not add it back.
+- **Voice = the Gapi API, in the bot only (user decision, 2026-12-11).** The earlier local Whisper STT
+  was removed; voice now goes bot -> `POST https://console.gapi.uz/v1/transcribe` -> text -> `/parse/text`.
+  No local speech model and no backend endpoint. Needs `GAPI_TOKEN` in `.env` (60 free min/day);
+  without it the bot says voice is off.
 - **Two venvs, never one.** `backend/requirements.txt` pins `fastapi==0.115.6`; current `streamlit`
   pulls a newer `starlette` and breaks the backend's import (`DEFAULT_EXCLUDED_CONTENT_TYPES`). Backend
   uses `venv/` at the root (also for the ML extras), the dashboard uses `frontend/venv/`. Both are

@@ -35,9 +35,9 @@ START = (
     "• /new 5000000 — oylik daromadingizni so'mda yozing\n\n"
     "<b>2. Xarajat yoki daromadni oddiy matn bilan yozing</b>\n"
     "• <i>Tushlikka 45 ming so'm</i>\n"
-    "• <i>Korzinkadan 120 ming xarid qildim</i>\n"
+    "• <i>Kiyim uchun 300 ming</i>\n"
     "• <i>Maosh oldim 5 million</i>\n"
-    "• <i>Dorixonaga 35 ming, keyin taksiga 20 ming</i> — bir xabarda ikki yozuv\n\n"
+    "• <i>Kinoga 60 ming va taksiga 20 ming</i> — bir xabarda ikki yozuv\n\n"
     "Summa, sana va toifani o'zim aniqlayman. Xato bo'lsa — /undo.\n\n"
     "<b>Buyruqlar</b>\n"
     + "\n".join(f"/{cmd} — {desc}" for cmd, desc in COMMANDS[:5])
@@ -47,19 +47,31 @@ DASHBOARD = "📊 Grafiklar, tarix va prognoz — dashboardda. Tugmani bosing:"
 DASHBOARD_OFF = ("Dashboard hozir faqat kompyuterda ochiladi: http://localhost:8501\n"
                  "(Telegram ichida ochish uchun serverda .env ga NGROK_AUTHTOKEN qo'shing.)")
 NEED_USER = "Avval hisob oching: /new 5000000 — oylik daromadingizni so'mda yozing."
-TEXT_ONLY = ("Hozircha faqat matnli xabarlarni tushunaman. Masalan: "
+TEXT_ONLY = ("Matnli yoki ovozli xabarni tushunaman. Masalan: "
              "«Tushlikka 45 ming so'm». Yordam: /help")
+VOICE_HINT = "\n\n🎙️ Ovozli xabar ham yuborishingiz mumkin: uni matnga aylantirib saqlayman."
+VOICE_OFF = ("Ovozli xabarlar hozircha o'chirilgan. Iltimos, matn bilan yozing: "
+             "«Tushlikka 45 ming so'm».")
+VOICE_TOO_LONG = "Ovozli xabar 1 daqiqadan oshmasin. Qisqaroq ayting yoki matn bilan yozing."
+VOICE_FAILED = ("Ovozni matnga aylantirib bo'lmadi. Birozdan keyin qayta urinib ko'ring "
+                "yoki matn bilan yozing.")
+NO_SPEECH = "Ovozli xabarda gap eshitilmadi. Qayta ayting yoki matn bilan yozing."
 API_DOWN = "Server bilan bog'lanib bo'lmadi. Birozdan keyin qayta urinib ko'ring."
 NOT_UNDERSTOOD = "Xabarni tushuna olmadim. Iltimos, summani ham yozing (masalan: taksiga 15 ming)."
 NOTHING_TO_UNDO = "O'chiradigan yozuv yo'q."
 
 
-def start(user: dict | None = None) -> str:
-    """The /start and /help message; mentions the linked account if there is one."""
+def heard(text: str) -> str:
+    return f"🎙️ Eshitdim: «{text}»"
+
+
+def start(user: dict | None = None, voice: bool = False) -> str:
+    """The /start and /help message; mentions voice input and the linked account."""
+    head = START + (VOICE_HINT if voice else "")
     if user is None:
-        return START
+        return head
     who = (user.get("name") or "").strip()
-    return START + ("\n\n✅ Hisobingiz tayyor" + (f": <b>{who}</b>" if who else "")
+    return head + ("\n\n✅ Hisobingiz tayyor" + (f": <b>{who}</b>" if who else "")
                     + ". Xarajatni yozishingiz mumkin.")
 
 
@@ -126,9 +138,13 @@ def stats(data: dict, start: str, end: str) -> str:
 
 
 def forecast(f: dict) -> str:
-    pred, income = f["predicted_amount"], f["monthly_income"]
+    pred = f["predicted_amount"]
+    income = f.get("income_this_month") or f["monthly_income"]
+    extra = f.get("extra_income") or 0
     lines = [f"🔮 Keyingi 30 kun ({fmt_date(f['start_date'])} – {fmt_date(f['end_date'])})",
-             f"Prognoz: {money(pred)} so'm", f"Oylik daromad: {money(income)} so'm"]
+             f"Prognoz: {money(pred)} so'm", f"Shu oy daromadi: {money(income)} so'm"]
+    if extra:
+        lines.append(f"(shundan {money(extra)} so'm qo'shimcha: bonus, o'tkazma va h.k.)")
     if income and pred > income:
         lines.append(f"⚠️ Daromaddan {money(pred - income)} so'm ko'p sarflashingiz mumkin!")
     elif income:

@@ -34,8 +34,8 @@ class AlertService:
 
     def alerts(self, user_id: int, as_of: date | None) -> AlertsOut:
         user = self.user_service.get(user_id)
-        income = float(user.monthly_income)
         as_of = as_of or self.forecasts.reference_date(user_id)
+        income, _ = self.forecasts.income_this_month(user, as_of)
         alerts: list[Alert] = []
         if income > 0:
             alerts += self._overspending(user_id, income, as_of)
@@ -49,12 +49,12 @@ class AlertService:
             return [Alert(type="overspending", severity="danger", amount=predicted,
                           limit=income,
                           message=f"Forecast for the next 30 days is {fmt(predicted)}, "
-                                  f"more than your monthly income of {fmt(income)}.")]
+                                  f"more than your income this month ({fmt(income)}).")]
         if predicted > WARNING_SHARE * income:
             return [Alert(type="overspending", severity="warning", amount=predicted,
                           limit=income,
                           message=f"Forecast for the next 30 days is {fmt(predicted)}, "
-                                  f"over {WARNING_SHARE:.0%} of your monthly income.")]
+                                  f"over {WARNING_SHARE:.0%} of your income this month.")]
         return []
 
     def _income_pace(self, user_id: int, income: float, as_of: date) -> list[Alert]:

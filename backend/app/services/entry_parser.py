@@ -52,7 +52,9 @@ MONTH_SUFFIXES = ("", "da", "ga", "ning", "dagi", "ni", "oyi", "oyida", "oyining
 # "tushdi"/"keldi" only as whole words: "taksiga tushdim" (I took a taxi) is an expense.
 INCOME_RE = re.compile(
     r"\b(maosh\w*|oylik\w*|daromad\w*|kirim\w*|stipendiya\w*|bonus\w*|mukofot\w*|avans\w*"
-    r"|premiya\w*|sotdim|tushdi|keldi|qaytarib berdi|qaytarishdi|зарплат\w*|доход\w*)\b")
+    r"|premiya\w*|sotdim|tushdi|keldi|qaytarib berdi|qaytarishdi|keshbek\w*|cashback\w*"
+    r"|зарплат\w*|доход\w*|преми\w*|бонус\w*|кэшбэк\w*|кешбэк\w*|получил\w*"
+    r"|earn\w*|salary|income|received|freelance\w*)\b")
 # "oylik to'lov" = a monthly payment: paying words win over "oylik"
 EXPENSE_RE = re.compile(r"\b(to'la\w*|to'lov\w*|tola\w*|tolov\w*|sotib|xarid\w*|sarf\w*)\b")
 
@@ -289,12 +291,37 @@ def _has_amount(e: ParsedEntry) -> bool:
     return e.ok or e.message == FOREIGN_CURRENCY_MESSAGE
 
 
+# "1 kg un oldim": a whole statement (its own verb) about a counted purchase, price not said
+_STATEMENT_RE = re.compile(r"\w(?:dim|dik)\b[\s.!?]*$", re.IGNORECASE)
+_PRICE_FILLERS = {"hammasi", "jami", "jamisi", "umumiy"}
+
+
+def _words(part: str) -> list[str]:
+    return re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)?", _APOSTROPHES.sub("'", part.lower()))
+
+
+def _bare_price(part: str) -> bool:
+    """Only a price ("20 ming", "jami 20 000 so'm"): it belongs to the purchase before it."""
+    return all(_strip(w, NUMBER_WORDS) is not None or _strip(w, UZS_WORDS) is not None
+               or w in _PRICE_FILLERS for w in _words(part))
+
+
+def _unpriced_purchase(part: str, nxt: str) -> bool:
+    """'1 kg un oldim' before '5,000 ga suv': a purchase of its own whose price is missing,
+    not the first half of 'non va sut 20 ming' or of 'non oldim, 20 ming'."""
+    counted = bool(re.search(r"\d", part)) or any(_strip(w, NUMBER_WORDS) is not None
+                                                   for w in _words(part))
+    return bool(nxt) and counted and bool(_STATEMENT_RE.search(part)) and not _bare_price(nxt)
+
+
 def parse_entries(text: str, today: date) -> list[ParsedEntry]:
     """One entry per transaction in the message (usually just one).
 
     "taksiga 40 ming va tushlikka 60 ming ketdi" -> [40 000 taxi, 60 000 lunch]
     A part without an amount belongs to the next one ("non va sut 20 ming" is one
-    purchase), or to the previous one at the end of the message.
+    purchase), or to the previous one at the end of the message. The exception is a
+    counted purchase with its own verb ("1 kg un oldim, va 5,000 ga suv"): it stays a
+    separate entry without an amount, so the user is told its price is missing.
     A part without its own day or income/expense word takes it from the others: in
     "kecha taksiga 40 ming, tushlikka 60 ming" both were yesterday, and in
     "akamdan 500 ming va opamdan 300 ming keldi" both are income (the verb comes last).
@@ -308,8 +335,13 @@ def parse_entries(text: str, today: date) -> list[ParsedEntry]:
 
     groups: list[list[int]] = []   # [start, end] of each transaction in `text`
     pending: int | None = None     # start of parts without an amount, waiting for the next
-    for a, b in spans:
+    for i, (a, b) in enumerate(spans):
         if not _has_amount(parse_entry(text[a:b], today)):
+            nxt = text[spans[i + 1][0]:spans[i + 1][1]] if i + 1 < len(spans) else ""
+            if _unpriced_purchase(text[a:b], nxt):
+                groups.append([a if pending is None else pending, b])
+                pending = None
+                continue
             pending = a if pending is None else pending
             continue
         groups.append([a if pending is None else pending, b])

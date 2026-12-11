@@ -114,7 +114,9 @@ class ApiClient:
         return {"user_id": user_id, "period": period, "model": f.get("model", "forecast()"),
                 "predictions": f.get("daily", []), "total": f["predicted_amount"],
                 "predicted_month_total": month["predicted_amount"],
-                "monthly_income": f.get("monthly_income")}
+                "monthly_income": f.get("monthly_income"),
+                "income_this_month": f.get("income_this_month"),
+                "extra_income": f.get("extra_income") or 0}
 
     def alerts(self, user_id):
         data = self._get("/alerts", user_id=user_id)

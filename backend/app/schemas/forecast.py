@@ -12,6 +12,10 @@ class ForecastOut(BaseModel):
     end_date: date
     predicted_amount: float
     monthly_income: float
+    income_this_month: float = Field(
+        ..., description="Stated monthly income plus bonuses, transfers and other recorded "
+                         "income this month (recorded salary is not counted twice)")
+    extra_income: float = Field(..., description="The part beyond the stated monthly income")
     model: str
     daily: list[DailyPoint]
     history: list[DailyPoint] = Field(

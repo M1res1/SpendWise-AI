@@ -73,6 +73,7 @@ services:
       # Telegram Mini App: the dashboard's public https address. Empty = ask ngrok for it.
       DASHBOARD_URL: ${DASHBOARD_URL:-}
       DASHBOARD_SECRET: ${DASHBOARD_SECRET:-}   # signs the dashboard links (default: from BOT_TOKEN)
+      GAPI_TOKEN: ${GAPI_TOKEN:-}   # voice messages -> text (gapi.uz); empty = voice off
       NGROK_API: http://ngrok:4040
     extra_hosts:
       - "host.docker.internal:host-gateway"

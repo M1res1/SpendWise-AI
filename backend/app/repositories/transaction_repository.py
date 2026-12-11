@@ -37,6 +37,12 @@ class TransactionRepository:
                                .limit(limit).offset(offset)).all()
         return total, list(rows)
 
+    def income_rows(self, user_id: int, start: date, end: date) -> list[tuple[str, float]]:
+        q = (select(Transaction.description, Transaction.amount)
+             .where(Transaction.user_id == user_id, Transaction.type == "income",
+                    Transaction.date >= start, Transaction.date <= end))
+        return [(d or "", float(a)) for d, a in self.db.execute(q).all()]
+
     def first_date(self, user_id: int) -> date | None:
         return self.db.scalar(
             select(func.min(Transaction.date)).where(Transaction.user_id == user_id))

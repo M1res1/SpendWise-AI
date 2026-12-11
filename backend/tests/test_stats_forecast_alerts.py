@@ -67,3 +67,16 @@ def test_health_and_categories(client):
     assert client.get("/health").json() == {"status": "ok", "categorizer": "keywords",
                                             "forecaster": "baseline"}
     assert len(client.get("/categories").json()) == 9
+
+
+def test_income_this_month_adds_bonus_but_not_salary_twice(client):
+    u = client.post("/users", json={"name": "Aziz", "monthly_income": 5_000_000}).json()
+    add(client, u["id"], "2026-11-05", 5_000_000, "Oylik maosh", type_="income")
+    add(client, u["id"], "2026-11-10", 1_000_000, "Bonus oldim", type_="income")
+    add(client, u["id"], "2026-11-12", 300_000, "Pul o'tkazma Jasur dan", type_="income")
+    add(client, u["id"], "2026-10-20", 900_000, "Premiya", type_="income")  # last month
+    add(client, u["id"], "2026-11-15", 4_000_000, "Korzinka")
+    f = client.get("/forecast", params={"user_id": u["id"], "period": "month"}).json()
+    assert f["monthly_income"] == 5_000_000
+    assert f["extra_income"] == 1_300_000          # bonus + transfer, not the salary
+    assert f["income_this_month"] == 6_300_000

@@ -25,6 +25,12 @@ TODAY = date(2026, 11, 22)
     ("Yandex Go 32 000 so'm", 32_000, "expense", TODAY),
     ("1 500 000 so'm oylik", 1_500_000, "income", TODAY),
     ("2.5 million maosh", 2_500_000, "income", TODAY),
+    ("Earned 1mln", 1_000_000, "income", TODAY),
+    ("Salary 5 mln", 5_000_000, "income", TODAY),
+    ("Freelance 2 mln", 2_000_000, "income", TODAY),
+    ("Keshbek 20 ming", 20_000, "income", TODAY),
+    ("Премия 800 000", 800_000, "income", TODAY),
+    ("freelancerga 200 ming to'ladim", 200_000, "expense", TODAY),  # paying wins
     ("15ming somga non oldim", 15_000, "expense", TODAY),
     ("oylik internet to'lovi 120 ming", 120_000, "expense", TODAY),  # payment, not salary
     # dates
@@ -131,3 +137,24 @@ def test_a_bad_part_is_reported_not_dropped():
 def test_no_amount_anywhere():
     (e,) = parse_entries("salom va xayr", TODAY)
     assert not e.ok and e.text == "salom va xayr"
+
+
+def test_a_counted_purchase_without_a_price_stays_separate():
+    # voice: "flour 1 kg (no price), and water for 5,000" -> water saved, flour reported
+    es = parse_entries("Xo'p, 1 kg un oldim, va 5,000 ga suv.", TODAY)
+    assert [e.ok for e in es] == [False, True]
+    assert es[1].amount == 5_000 and es[1].text.startswith("5,000 ga suv")
+    es = parse_entries("uchta non oldim va suvga 5 ming", TODAY)
+    assert [e.ok for e in es] == [False, True] and es[1].amount == 5_000
+
+
+@pytest.mark.parametrize("text", [
+    "1 kg un oldim, 20 ming",              # a bare price belongs to the purchase before it
+    "non oldim, 20 ming",                  # nothing counted: one purchase
+    "non va sut 20 ming",
+    "bozorga bordim, olmaga 20 ming",      # just a story, not a purchase
+    "1 kg un oldim, jami 20 000 so'm",
+])
+def test_unpriced_parts_still_merge_otherwise(text):
+    es = parse_entries(text, TODAY)
+    assert len(es) == 1 and es[0].ok and es[0].amount == 20_000

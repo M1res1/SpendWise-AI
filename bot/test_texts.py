@@ -67,3 +67,21 @@ def test_saved_many_lists_each_and_the_total():
     assert "🚕 Transport" in out and "🍽️ Oziq-ovqat" in out
     assert "Jami chiqim: UZS 100 000" in out and "/undo" in out
     assert texts.undone(2) == "🗑️ Oxirgi 2 ta yozuv o'chirildi."
+
+
+def test_voice_texts():
+    assert "🎙" not in texts.start()          # no voice hint while voice is off
+    assert "Ovozli xabar" in texts.start(voice=True)
+    assert "Dilnoza" in texts.start({"id": 7, "name": "Dilnoza"}, voice=True)
+    assert texts.heard("Tushlikka 45 ming") == "🎙️ Eshitdim: «Tushlikka 45 ming»"
+    assert set(re.findall(r"</?(\w+)>", texts.start(voice=True))) <= {"b", "i"}
+
+
+def test_forecast_shows_income_this_month_with_extra():
+    f = {"predicted_amount": 4_000_000, "monthly_income": 5_000_000,
+         "income_this_month": 6_000_000, "extra_income": 1_000_000,
+         "start_date": "2026-11-23", "end_date": "2026-12-22", "model": "lstm-h32"}
+    out = texts.forecast(f)
+    assert "6 000 000" in out and "1 000 000" in out and "67%" in out
+    del f["income_this_month"], f["extra_income"]   # older backend: stated income only
+    assert "5 000 000" in texts.forecast(f)

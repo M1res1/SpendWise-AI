@@ -176,8 +176,9 @@ newer Starlette.
 
 | Where | What to do |
 |---|---|
-| Dashboard | http://localhost:8501. Pick a demo user (1–50), then **Add transaction → Quick entry** |
-| Telegram bot | `/start`, then `/new 5000000` (your own account) or `/user 7` (demo), then write e.g. `kecha 40 ming so'mga dorixona` |
+| Dashboard | http://localhost:8501. Pick an account, then **Add transaction → Quick entry** |
+| Telegram bot | `/start`, then `/new 5000000` (your own account) or `/user 7` (demo), then write e.g. `kecha taksiga 40 ming` |
+| Voice in the bot | Send a voice message ("tushlikka qirq besh ming"). It is turned into text by the [Gapi](https://gapi.uz) API and saved like a typed message. Needs `GAPI_TOKEN` in `.env` |
 | Dashboard in Telegram | `/dashboard`, or the **📊 Dashboard** button next to the message box (needs ngrok) |
 | API docs (Swagger) | http://localhost:8000/docs |
 | Active models | http://localhost:8000/health → `categorizer: llm`, `forecaster: lstm` |
@@ -254,6 +255,7 @@ and [models/forecast/results/RESULTS.md](models/forecast/results/RESULTS.md).
 | PyTorch, transformers, PEFT, datasets, scikit-learn | open-source libraries | training and evaluation |
 | FastAPI, SQLAlchemy, Alembic, PostgreSQL, Streamlit, Plotly, aiogram | open-source libraries | backend, dashboard, bot |
 | ngrok (`ngrok/ngrok` image) | tunnel service, free plan | only to open the dashboard as a Telegram Mini App |
+| [Gapi](https://gapi.uz) speech-to-text API | external service, 60 free minutes a day | turns the bot's voice messages into text; not trained or hosted by us |
 | Kaggle "My Expenses Data" | Kaggle | reference for columns and categories only, not used for training |
 | AI coding assistants | | help with code and documentation, reviewed by the team |
 

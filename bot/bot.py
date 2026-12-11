@@ -30,6 +30,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.types import (BotCommand, InlineKeyboardButton, InlineKeyboardMarkup,
                            MenuButtonWebApp, Message, WebAppInfo)
 
+import stt
 import texts
 from api import Api
 
@@ -146,7 +147,8 @@ async def refresh_menu_buttons(bot: Bot) -> None:
 @dp.message(Command("help"))
 async def start(message: Message) -> None:
     user_id = user_of(message.chat.id)
-    await message.answer(texts.start({"id": user_id} if user_id else None), parse_mode="HTML")
+    await message.answer(texts.start({"id": user_id} if user_id else None, voice=stt.enabled()),
+                         parse_mode="HTML")
 
 
 @dp.message(Command("user"))
@@ -271,9 +273,44 @@ async def on_text(message: Message) -> None:
         await message.answer(texts.API_DOWN)
 
 
+MAX_VOICE_SECONDS = 60
+
+
+@dp.message(F.voice)
+async def on_voice(message: Message) -> None:
+    """Voice -> text (Gapi) -> the same parser and saving as a typed message."""
+    user_id = user_of(message.chat.id)
+    if user_id is None:
+        await message.answer(texts.NEED_USER)
+        return
+    if not stt.enabled():
+        await message.answer(texts.VOICE_OFF)
+        return
+    if (message.voice.duration or 0) > MAX_VOICE_SECONDS:
+        await message.answer(texts.VOICE_TOO_LONG)
+        return
+    await message.bot.send_chat_action(message.chat.id, "typing")
+    try:
+        audio = await message.bot.download(message.voice)
+        heard = await stt.transcribe(audio.read())
+    except (stt.SpeechError, TelegramAPIError):
+        log.exception("voice failed")
+        await message.answer(texts.VOICE_FAILED)
+        return
+    if not heard:
+        await message.answer(texts.NO_SPEECH)
+        return
+    await message.answer(texts.heard(heard))
+    try:
+        await _save(message, user_id, await API.parse_text(heard[:500], user_id))
+    except httpx.HTTPError:
+        log.exception("voice parse failed")
+        await message.answer(texts.API_DOWN)
+
+
 @dp.message()
 async def other(message: Message) -> None:
-    # voice, photos, stickers, unknown commands: the bot only reads text
+    # photos, stickers, unknown commands: the bot reads text and voice only
     await message.answer(texts.TEXT_ONLY)
 
 

@@ -140,13 +140,18 @@ def page_overview():
     df = tx_frame(uid, month_start, today)
     spent = df.loc[df["type"] == "expense", "amount"].sum() if not df.empty else 0
     fc = safe(client.forecast, uid, "month", default=None)
-    income = user["monthly_income"]
+    # stated monthly income + bonuses and other income recorded this month (backend rule)
+    income = (fc or {}).get("income_this_month") or user["monthly_income"]
+    extra = (fc or {}).get("extra_income") or 0
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Spent this month", uzs(spent), help="All expenses since the 1st of the month.")
-    c2.metric("Monthly income", uzs(income))
+    c2.metric("Income this month", uzs(income),
+              delta=f"+{uzs(extra)} extra" if extra else None,
+              help="Your monthly income plus bonuses, transfers and other money you "
+                   "recorded this month.")
     c3.metric("Left this month", uzs(income - spent),
-              help="Monthly income minus this month's spending.")
+              help="Income this month minus this month's spending.")
     if fc:
         pm = fc["predicted_month_total"]
         c4.metric("Predicted 30-day spending", uzs(pm),
@@ -354,13 +359,13 @@ def page_forecast():
     fc = safe(client.forecast, uid, period, default=None)
     if not fc:
         return
-    income = fc.get("monthly_income", user["monthly_income"])
+    income = fc.get("income_this_month") or fc.get("monthly_income") or user["monthly_income"]
     pm = fc.get("predicted_month_total", 0)
 
     c1, c2, c3 = st.columns(3)
     c1.metric(f"Predicted spending ({period})", uzs(fc["total"]))
     c2.metric("Predicted 30-day spending", uzs(pm))
-    c3.metric("Monthly income", uzs(income))
+    c3.metric("Income this month", uzs(income))
     st.progress(min(pm / income, 1.0) if income else 0.0,
                 text=f"Predicted 30-day spending = {pm / income:.0%} of income" if income else None)
     if income and pm > income:

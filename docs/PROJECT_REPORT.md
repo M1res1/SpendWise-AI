@@ -135,7 +135,10 @@ gives the backend the GPU when one is present.
   payment") is an expense even though *oylik* usually means salary.
 - **Several transactions in one message**, split on `va`, `hamda`, `keyin`, commas and newlines. A
   part with no date or verb borrows it from its neighbours, because Uzbek places the shared verb
-  at the end: `akamdan 500 ming va opamdan 300 ming keldi` gives two incomes.
+  at the end: `akamdan 500 ming va opamdan 300 ming keldi` gives two incomes. A part without a
+  price joins the next one (`non va sut 20 ming` is one purchase), unless it is a counted purchase
+  with its own verb (`1 kg un oldim, va 5,000 ga suv`): then it is reported as missing a price
+  instead of being merged into the water.
 
 We chose rules rather than a model here because the grammar of Uzbek numerals is regular and
 finite, the result is instant and needs no GPU, and every decision can be explained to the user.
@@ -167,6 +170,10 @@ Described in full in Section 5, because its development was driven by the experi
 |---|---|
 | Overspending | the 30-day forecast exceeds the monthly income (danger) or 90% of it (warning) |
 | Income pace | this month's spending already exceeds the income, or will at the current daily rate |
+
+"Income" here is the stated monthly income plus any other income recorded this month (a bonus,
+cashback, a gift). Recorded salary (`maosh`, `oylik`, `avans`, `зарплата`) is not added again,
+because the stated income already contains it.
 | Category spike | a category's last 30 days exceed twice its usual 30-day level and 200 000 UZS |
 
 Run over the 50 demo users with the LSTM active: 13 receive an overspending warning, 21 an
@@ -187,6 +194,7 @@ income-pace warning, 33 at least one category spike, and 12 receive no warning a
 | Qwen2.5-1.5B-Instruct base model | **reused** (Alibaba Qwen, Apache-2.0) |
 | PyTorch, transformers, PEFT, scikit-learn, FastAPI, SQLAlchemy, Streamlit, aiogram, Plotly | **reused** (open-source libraries) |
 | ngrok | **reused** (tunnel service, only to open the dashboard inside Telegram) |
+| Gapi speech-to-text API (gapi.uz) | **reused** (external service, turns voice messages into text) |
 | Kaggle "My Expenses Data" | **reused for reference only**, to check realistic columns and categories; not used for training |
 | AI coding assistants | **used** for code and documentation help, reviewed by the team |
 
@@ -388,7 +396,8 @@ the Telegram bot to show that the bot, the dashboard and the API share one backe
 
 **Robustness.** Unexpected input is handled rather than crashing: a sentence with no amount gets a
 helpful reply in Uzbek, a foreign-currency amount is refused with an explanation, voice messages
-and photos get a short "text only" answer, and if the backend is unreachable both interfaces say
+are turned into text by an external speech-to-text API and then go through the same parser (photos
+get a short "text or voice only" answer), and if the backend is unreachable both interfaces say
 so instead of failing.
 
 ---
@@ -464,6 +473,7 @@ In line with the course rule that reuse must be stated:
 | PyTorch, transformers, PEFT, datasets, scikit-learn | open-source libraries | training, fine-tuning and evaluation |
 | FastAPI, SQLAlchemy, Alembic, PostgreSQL, Streamlit, Plotly, aiogram, pandas | open-source libraries | backend, dashboard and bot |
 | ngrok (`ngrok/ngrok` image) | commercial service, free plan | only to give the dashboard a public https address so Telegram can open it |
+| Gapi speech-to-text API (gapi.uz) | commercial service, 60 free minutes a day | turns the bot's voice messages into Uzbek text, which then goes through our own parser. Not trained or hosted by us |
 | Kaggle "My Expenses Data" (Tharun Prabu) | Kaggle | reference only, to sanity-check column structure and category names. **Not used for training** |
 | AI coding assistants | — | help with writing code and documentation, and drafting the messy test set; all output was reviewed and corrected by the team |
 
